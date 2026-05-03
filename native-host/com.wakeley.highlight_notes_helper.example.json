@@ -1,0 +1,9 @@
+{
+  "name": "com.wakeley.highlight_notes_helper",
+  "description": "HiBeams helper",
+  "path": "C:\\Program Files\\HiBeams\\highlight-notes-helper.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://EXTENSION_ID/"
+  ]
+}

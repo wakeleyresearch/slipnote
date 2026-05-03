@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HiBeams Messages & Cards</title>
+    <link rel="stylesheet" href="styles/messages.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>HiBeams</h1>
+          <p id="helperLine">Private helper status unknown</p>
+        </div>
+        <div class="top-actions">
+          <button id="refreshButton" type="button">Refresh</button>
+          <button id="captureButton" type="button">Capture Desktop Selection</button>
+        </div>
+      </header>
+
+      <nav class="tabs" aria-label="Views">
+        <button type="button" class="active" data-view="notes">Notes</button>
+        <button type="button" data-view="messages">Messages</button>
+        <button type="button" data-view="cards">Index Cards</button>
+        <button type="button" data-view="data">Data Views</button>
+        <button type="button" data-view="send">Send Setup</button>
+        <button type="button" data-view="ai">AI Context</button>
+        <button type="button" data-view="capture">Capture</button>
+      </nav>
+
+      <section class="toolbar" aria-label="Filters">
+        <label class="field">
+          <span>Search</span>
+          <input id="searchInput" type="search" placeholder="Search text, source, or tag">
+        </label>
+        <label class="field">
+          <span>Tag</span>
+          <input id="tagInput" type="text" placeholder="Filter cards by tag">
+        </label>
+        <label class="field">
+          <span>Notebook</span>
+          <input id="notebookFilterInput" type="text" list="notebookOptions" placeholder="All notebooks">
+          <datalist id="notebookOptions"></datalist>
+        </label>
+        <label class="field">
+          <span>Section</span>
+          <input id="sectionFilterInput" type="text" list="sectionOptions" placeholder="All sections">
+          <datalist id="sectionOptions"></datalist>
+        </label>
+        <p id="statusLine" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="notesView" class="view active" aria-label="Notes"></section>
+      <section id="messagesView" class="view" aria-label="Messages"></section>
+      <section id="cardsView" class="view" aria-label="Index cards"></section>
+      <section id="dataView" class="view" aria-label="Data views"></section>
+      <section id="sendView" class="view" aria-label="Send setup">
+        <div class="panel">
+          <h2>Local Identity & Send Setup</h2>
+          <p class="muted">Pairing methods produce local invite payloads. Network send/discovery remains opt-in and private by default.</p>
+          <div class="settings-grid">
+            <label class="field">
+              <span>Local username</span>
+              <input id="localUsernameInput" type="text" placeholder="wakeley-laptop">
+            </label>
+            <button id="saveProfileButton" type="button">Save Profile</button>
+          </div>
+          <p class="muted">Device fingerprint: <code id="identityFingerprint">unknown</code></p>
+          <div class="button-row">
+            <button type="button" data-invite-mode="qr">QR Invite</button>
+            <button type="button" data-invite-mode="nfc">NFC Payload</button>
+            <button type="button" data-invite-mode="localUsername">Local Username</button>
+            <button type="button" data-invite-mode="wifi">Wi-Fi Network</button>
+          </div>
+          <pre id="sendOutput" class="output"></pre>
+        </div>
+
+        <div class="panel">
+          <h2>Accept Invite</h2>
+          <p class="muted">Paste a compact invite string from another HiBeams device. The payload is decoded locally and added as an unverified contact until you confirm matching safety words.</p>
+          <label class="field">
+            <span>Compact invite</span>
+            <textarea id="acceptInviteInput" rows="3" placeholder="paste compact invite here"></textarea>
+          </label>
+          <div class="button-row">
+            <button id="acceptInviteButton" type="button" class="primary">Accept Invite</button>
+          </div>
+          <pre id="acceptInviteOutput" class="output"></pre>
+        </div>
+
+        <div class="panel">
+          <h2>Active Recipients</h2>
+          <p class="muted">Captured highlights are queued for these contacts and groups. Pause to stop sending without losing the selection.</p>
+          <div class="settings-grid">
+            <label class="check">
+              <input id="targetsPauseToggle" type="checkbox">
+              <span>Pause sending</span>
+            </label>
+          </div>
+          <div id="activeTargetsList" class="targets-list" aria-label="Active recipients"></div>
+          <p class="muted">Pick from contacts and groups below.</p>
+          <div id="recipientPicker" class="recipient-picker"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Contacts</h2>
+          <p class="muted">First contact is unverified. Confirm safety words before marking verified — that gates trust escalations.</p>
+          <div id="contactsList" class="contacts-list" aria-label="Contacts"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Groups</h2>
+          <p class="muted">Groups fan out the same encrypted note to each member as separate jobs. Group membership is local to your device.</p>
+          <div class="settings-grid">
+            <label class="field">
+              <span>Group name</span>
+              <input id="newGroupNameInput" type="text" placeholder="Research">
+            </label>
+            <button id="createGroupButton" type="button">Create Group</button>
+          </div>
+          <div id="groupsList" class="groups-list" aria-label="Groups"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Receive Preferences</h2>
+          <p class="muted">Global default applies unless a per-contact or per-group rule overrides it. Group rules take priority over contact rules.</p>
+          <label class="field">
+            <span>Global mode</span>
+            <select id="receiveGlobalSelect">
+              <option value="toast">Toast</option>
+              <option value="chat_log">Chat log</option>
+              <option value="toast_and_chat_log">Toast + chat log</option>
+              <option value="mute">Mute</option>
+            </select>
+          </label>
+          <pre id="receivePreferencesOutput" class="output"></pre>
+        </div>
+      </section>
+      <section id="aiView" class="view" aria-label="AI context">
+        <div class="panel">
+          <h2>Context-Aware AI</h2>
+          <p class="muted">The helper prepares local context from selected cards and messages. Provider configuration stays outside Chrome storage.</p>
+          <label class="field">
+            <span>Prompt</span>
+            <textarea id="aiPrompt" rows="5" placeholder="Ask about selected cards or messages"></textarea>
+          </label>
+          <div class="button-row">
+            <button id="aiPreviewButton" type="button">Preview Context</button>
+            <button id="aiSendButton" type="button" class="primary">Ask AI</button>
+          </div>
+          <pre id="aiOutput" class="output"></pre>
+        </div>
+      </section>
+      <section id="captureView" class="view" aria-label="Cross-app capture">
+        <div class="panel">
+          <h2>Cross-App Capture</h2>
+          <p class="muted">Desktop capture is manual and explicit. It does not continuously inspect foreground windows.</p>
+          <div class="settings-grid">
+            <label class="field">
+              <span>Hotkey label</span>
+              <input id="hotkeyInput" type="text" placeholder="Ctrl+Shift+H">
+            </label>
+            <label class="check">
+              <input id="clipboardFallbackToggle" type="checkbox">
+              <span>Allow clipboard fallback</span>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="saveCaptureSettingsButton" type="button">Save Capture Settings</button>
+            <button id="captureNowButton" type="button" class="primary">Capture Now</button>
+          </div>
+          <p class="muted">Windows UI Automation and Linux accessibility/X11 selection paths are best-effort. Some apps and Wayland compositors may block capture.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="messages.js"></script>
+  </body>
+</html>

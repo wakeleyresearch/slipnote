@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HiBeams</title>
+    <link rel="stylesheet" href="styles/popup.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div>
+          <h1>HiBeams</h1>
+          <p id="noteCount">Loading notes...</p>
+        </div>
+        <label class="switch" title="Automatically save highlighted text">
+          <input id="autoSaveToggle" type="checkbox">
+          <span>Auto</span>
+        </label>
+      </header>
+
+      <section class="controls" aria-label="Note controls">
+        <div class="button-row">
+          <button id="saveSelectionButton" type="button" class="primary">Save Current Highlight</button>
+        </div>
+        <p id="statusText" class="status" role="status" aria-live="polite"></p>
+
+        <div class="helper-panel" aria-label="Private helper status">
+          <div>
+            <strong>Private helper</strong>
+            <span id="helperStatusText">Checking...</span>
+          </div>
+          <button id="openMessagesButton" type="button">Messages & Cards</button>
+        </div>
+
+        <div class="button-row">
+          <button id="captureDesktopButton" type="button">Capture Desktop Selection</button>
+        </div>
+
+        <label class="field">
+          <span>Search</span>
+          <input id="searchInput" type="search" placeholder="Filter saved notes">
+        </label>
+
+        <div class="settings-row">
+          <label class="field field-small">
+            <span>Min chars</span>
+            <input id="minCharsInput" type="number" min="1" max="500" step="1">
+          </label>
+          <label class="check">
+            <input id="toastToggle" type="checkbox">
+            <span>Show saved toast</span>
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button id="exportJsonButton" type="button">Export JSON</button>
+          <button id="exportTextButton" type="button">Export TXT</button>
+          <button id="clearButton" type="button" class="danger">Clear</button>
+        </div>
+      </section>
+
+      <section id="notesList" class="notes" aria-label="Saved notes"></section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

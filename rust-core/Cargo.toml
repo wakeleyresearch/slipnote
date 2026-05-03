@@ -1,0 +1,24 @@
+[package]
+name = "highlight-notes-core"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "highlight_notes_core"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+anyhow = "1"
+base64ct = { version = "1", features = ["alloc"] }
+blake2 = "0.10"
+chacha20poly1305 = "0.10"
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+snow = "0.10"
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+zeroize = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

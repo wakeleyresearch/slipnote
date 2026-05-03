@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="HiBeams">
+  <rect width="128" height="128" rx="24" fill="#1e6f68"/>
+  <path fill="#f9fafb" d="M34 24h52a10 10 0 0 1 10 10v60a10 10 0 0 1-10 10H34a10 10 0 0 1-10-10V34a10 10 0 0 1 10-10Z"/>
+  <path fill="#f4c430" d="M38 76h52v14H38z"/>
+  <path fill="#15202b" d="M40 44h48v8H40zm0 16h34v8H40z"/>
+</svg>

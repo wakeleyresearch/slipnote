@@ -1,0 +1,25 @@
+# Rust build artifacts
+target/
+**/target/
+Cargo.lock.bak
+
+# Node tooling (only used for `node --check`; no node deps in this repo today)
+node_modules/
+npm-debug.log*
+
+# OS / editor scratch
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Local Claude / IDE caches
+.claude/
+
+# Helper local data — never check in encrypted databases or master keys
+*.sqlite3
+*.sqlite3-journal
+
+# Native messaging host install paths (these are user-machine-specific)
+native-host/com.wakeley.highlight_notes_helper.json
