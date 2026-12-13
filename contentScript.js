@@ -153,7 +153,7 @@
     }
 
     if (response?.saved && settings.showToast) {
-      showToast("Highlight saved");
+      showToast(response.secretsRedacted ? "Secret detected: saved redacted" : "Highlight saved");
     }
 
     return response || { ok: false, error: "No response" };

@@ -22,6 +22,49 @@ This is the line the project will not cross:
 - **No background scraping.** Desktop selection capture is request-driven and gated; clipboard fallback is opt-in.
 - **No automatic AI calls.** The AI surface is a provider adapter, not a hard-coded provider, and runs only on explicit user action.
 
+## Secret detection
+
+Highlights are checked for API keys, access tokens and private keys before
+they are stored. The check runs on the device, in the extension's service
+worker ([`secretDetector.js`](./secretDetector.js)). Nothing is sent anywhere
+to do it.
+
+When a capture contains a secret:
+
+- The value is replaced in the note's `text` and `pageTitle` with a marker
+  such as `[redacted: OpenAI API key]`. The raw value is not written to
+  `chrome.storage.local`, not sent to the helper, and not returned to the page.
+- The note gets `captureType: "secret"` (image captures keep `"image"`) and a
+  `secrets` array. Each entry has the rule, kind, provider, a suggested
+  destination `field` (for example `OPENAI_API_KEY`), the name the value was
+  assigned to in the highlighted text if there was one, and a confidence.
+- The toast says that a secret was redacted. The popup and the notebook page
+  also name the field.
+
+Known limits:
+
+- **Routing is incomplete. The value is discarded, not kept.** Only its
+  description is stored, so nothing can be sent on or filled in later, and a
+  false positive removes that piece of text from the note for good. The two
+  routing endpoints, a typed field in the helper's encrypted record and an
+  input on a web page, are commented out in `background.js`
+  (`routeSecretToRecordField`, `routeSecretToPageInput`). Storing the value
+  in the helper needs helper-side changes first, so that cards, AI context and
+  the outbox do not pick it up.
+- **Rules.** Provider token formats adapted from the
+  [Gitleaks](https://github.com/gitleaks/gitleaks) default config (MIT, see
+  [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)), plus `NAME=value`
+  assignments whose value looks machine-generated. Human-chosen passwords,
+  unlabelled random strings and providers without a rule are not detected.
+- **Fragments.** A key selected from its start is caught even when the
+  selection stops short. A piece taken from the middle of a key has nothing to
+  identify it and is stored as it is.
+- **Scope.** Only `text` and `pageTitle` are scanned. URLs are stored as they
+  are, including any token in a query string.
+- **Existing notes.** Notes saved before this was added are not rescanned.
+- **Helper capture.** Desktop and clipboard capture goes through the helper,
+  not this check.
+
 ## Repository layout
 
 ```
@@ -29,6 +72,10 @@ This is the line the project will not cross:
 ├── manifest.json, background.js, contentScript.js,
 │   popup.{html,js}, messages.{html,js}, styles/, icons/
 │       ── Manifest V3 extension (capture + UI)
+├── secretDetector.js       ── on-device secret detection and redaction
+│                              for captures (loaded by background.js)
+├── tests/                  ── Node tests for the detector and the
+│                              capture path (no dependencies)
 ├── rust-core/              ── protocol library: identity, pairing,
 │                              Noise (XX/IK), envelopes, encrypted
 │                              records, replay window, targets/contacts/
@@ -67,8 +114,9 @@ This is the line the project will not cross:
 
 ## Building & verifying
 
-You need a recent stable Rust toolchain (`cargo 1.95+`) and `node` (only for the
-`node --check` step). On Windows the project conventionally uses
+You need a recent stable Rust toolchain (`cargo 1.95+`) and `node` 22 or newer
+(for the `node --check` step and the extension tests; there are no npm
+dependencies). On Windows the project conventionally uses
 `& "$env:USERPROFILE\.cargo\bin\cargo.exe"` if `cargo` is not on PATH.
 
 ```powershell
@@ -77,6 +125,10 @@ node --check background.js
 node --check popup.js
 node --check messages.js
 node --check contentScript.js
+node --check secretDetector.js
+
+# Extension tests: secret detector and the capture path
+node --test "tests/*.test.js"
 
 # Rust crates (each is standalone — not a workspace, by design)
 & "$env:USERPROFILE\.cargo\bin\cargo.exe" test --manifest-path rust-core\Cargo.toml --lib

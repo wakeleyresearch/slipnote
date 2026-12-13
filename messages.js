@@ -256,6 +256,7 @@ function renderNotes() {
     const item = itemShell(note.pageTitle || "Browser highlight", note.text, [
       note.origin || note.url || "Browser",
       note.captureType || "text",
+      describeSecretFields(note),
       formatDate(note.createdAt)
     ], note);
     item.querySelector(".item-actions").append(
@@ -801,6 +802,16 @@ function deriveNotebooks(cards) {
       count
     }))
   }));
+}
+
+// Notes are stored already redacted; this only names the fields that were.
+function describeSecretFields(note) {
+  if (!Array.isArray(note.secrets) || note.secrets.length === 0) {
+    return "";
+  }
+
+  const fields = Array.from(new Set(note.secrets.map((secret) => secret.field).filter(Boolean)));
+  return `Redacted: ${fields.join(", ") || "unnamed"}`;
 }
 
 function cleanMetadata(item) {

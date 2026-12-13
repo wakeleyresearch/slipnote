@@ -1,3 +1,7 @@
+// Defines HiBeamsSecrets. If this fails to load the service worker does not
+// start, so nothing can be captured without the guard.
+importScripts("secretDetector.js");
+
 const NOTES_KEY = "highlightNotes.notes";
 const SETTINGS_KEY = "highlightNotes.settings";
 const HELPER_NAME = "com.wakeley.highlight_notes_helper";
@@ -115,6 +119,12 @@ async function handleMessage(message, sender) {
       return sendHelperRequest(message.request || {});
     case "open-messages-page":
       return openMessagesPage({ messageId: message.messageId });
+    // INCOMPLETE: secret routing is not built. Both endpoints are commented
+    // out here and at routeSecretToRecordField / routeSecretToPageInput below.
+    // case "secrets.routeToRecordField":
+    //   return routeSecretToRecordField(message);
+    // case "secrets.fillPageInput":
+    //   return routeSecretToPageInput(message);
     default:
       if (isHelperRequestType(message.type)) {
         return sendHelperRequest(message);
@@ -157,7 +167,9 @@ async function saveHighlight(message, sender) {
 
   const url = normalizeUrl(sender.tab?.url || message.url);
   const now = Date.now();
-  const note = {
+  // From here on only the guarded note exists: detected secrets are redacted
+  // before the duplicate check, storage, the helper mirror and the response.
+  const { note, secretCount } = HiBeamsSecrets.guardNote({
     id: createId(),
     text,
     pageTitle: normalizeText(sender.tab?.title || message.title || "Untitled page"),
@@ -166,7 +178,7 @@ async function saveHighlight(message, sender) {
     sourceApp: "Browser",
     captureType: "browser",
     createdAt: new Date(now).toISOString()
-  };
+  });
 
   const stored = await chrome.storage.local.get({ [NOTES_KEY]: [] });
   const notes = Array.isArray(stored[NOTES_KEY]) ? stored[NOTES_KEY] : [];
@@ -186,7 +198,7 @@ async function saveHighlight(message, sender) {
   await chrome.storage.local.set({ [NOTES_KEY]: nextNotes });
   mirrorNoteToHelper(note);
 
-  return { ok: true, saved: true, note, count: nextNotes.length };
+  return { ok: true, saved: true, note, count: nextNotes.length, secretsRedacted: secretCount };
 }
 
 async function saveImageHighlight(info, tab) {
@@ -197,7 +209,7 @@ async function saveImageHighlight(info, tab) {
 
   const now = Date.now();
   const pageUrl = normalizeUrl(info.pageUrl || tab?.url || "");
-  const note = {
+  const { note } = HiBeamsSecrets.guardNote({
     id: createId(),
     text: normalizeText(info.selectionText || tab?.title || "Image highlight"),
     pageTitle: normalizeText(tab?.title || "Image highlight"),
@@ -213,7 +225,7 @@ async function saveImageHighlight(info, tab) {
       pageUrl
     },
     createdAt: new Date(now).toISOString()
-  };
+  });
 
   const stored = await chrome.storage.local.get({ [NOTES_KEY]: [] });
   const notes = Array.isArray(stored[NOTES_KEY]) ? stored[NOTES_KEY] : [];
@@ -230,6 +242,37 @@ function mirrorNoteToHelper(note) {
     // Local browser notes remain authoritative when the helper is not installed.
   });
 }
+
+// ---------------------------------------------------------------------------
+// INCOMPLETE: secret routing endpoints. Not built; commented out on purpose.
+//
+// HiBeamsSecrets.guardNote() discards a detected value and keeps only its
+// description (note.secrets[].field and so on). Neither endpoint below can
+// work until the detector hands the value over, which it never does today,
+// and which of the two is wanted has not been decided.
+//
+// 1. Record field: keep the value, encrypted, in a typed field of the helper's
+//    record store. Needs a helper request that does not exist yet
+//    ("secrets.upsert" is a placeholder name) and that stores the value apart
+//    from the note body, so cards, AI context and the outbox cannot pick it up.
+//
+// async function routeSecretToRecordField({ noteId, field, value }) {
+//   return sendHelperRequest({ type: "secrets.upsert", noteId, field, value });
+// }
+//
+// 2. Page input: fill the value into the matching input on the page the user
+//    has open. Only on a click in the extension's own UI, only in the top
+//    frame, and only on an origin the user has approved for that field. Needs
+//    a "fill-secret-field" handler in contentScript.js, which does not exist.
+//
+// async function routeSecretToPageInput({ tabId, field, value, approvedOrigin }) {
+//   const tab = await chrome.tabs.get(tabId);
+//   if (getOrigin(tab.url) !== approvedOrigin) {
+//     return { ok: false, error: "This page is not approved for that field." };
+//   }
+//   return chrome.tabs.sendMessage(tabId, { type: "fill-secret-field", field, value }, { frameId: 0 });
+// }
+// ---------------------------------------------------------------------------
 
 async function listNotes() {
   const stored = await chrome.storage.local.get({ [NOTES_KEY]: [] });
