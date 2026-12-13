@@ -209,8 +209,27 @@ function createNoteElement(note) {
     createActionButton("delete", note.id, "Delete", "danger")
   );
 
-  article.append(text, meta, actions);
+  article.append(text);
+  const secretSummary = describeSecrets(note);
+  if (secretSummary) {
+    const secret = document.createElement("p");
+    secret.className = "note-secret";
+    secret.textContent = secretSummary;
+    article.append(secret);
+  }
+  article.append(meta, actions);
   return article;
+}
+
+// The stored note holds only the redacted text and a description of each
+// detected secret, so there is no raw value here to mask.
+function describeSecrets(note) {
+  if (!Array.isArray(note.secrets) || note.secrets.length === 0) {
+    return "";
+  }
+
+  const fields = Array.from(new Set(note.secrets.map((secret) => secret.field).filter(Boolean)));
+  return `Secret redacted: ${fields.join(", ") || "unnamed"}`;
 }
 
 function createActionButton(action, id, label, extraClass = "") {
@@ -373,7 +392,9 @@ function describeSaveResponse(response) {
   }
 
   if (response.saved) {
-    return "Saved current highlight.";
+    return response.secretsRedacted
+      ? "Saved current highlight with the detected secret redacted."
+      : "Saved current highlight.";
   }
 
   if (response.duplicate) {
