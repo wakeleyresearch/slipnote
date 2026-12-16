@@ -1,6 +1,6 @@
-# HiBeams
+# Slipnote
 
-HiBeams turns your browser into a private, no-account peer-to-peer sender for highlights and notes. Pick one recipient or a group from the extension menu, and every highlight you capture streams to them like a text message — encrypted end-to-end, with all keys and plaintext staying on your devices.
+Slipnote turns your browser into a private, no-account peer-to-peer sender for highlights and notes. Pick one recipient or a group from the extension menu, and every highlight you capture streams to them like a text message — encrypted end-to-end, with all keys and plaintext staying on your devices.
 
 This repo holds:
 
